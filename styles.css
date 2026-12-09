@@ -1,0 +1,34 @@
+.archive-breadcrumbs, #breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  align-items: end;
+
+  li:not(:last-child)::after {
+    content: '>';
+  }
+}
+
+.archive-topic {
+  padding: 10px 20px 0;
+  background: none 0 0, #FFFFFF;
+  width: 100%;
+  min-width: 320px;
+  max-width: 1200px;
+  margin: auto;
+  box-sizing: border-box;
+}
+
+.archive-topic li {
+  content-visibility: auto;
+}
+
+#footer {
+  padding-top: 10px;
+}
+
+.post-signature {
+  display: none;
+}
