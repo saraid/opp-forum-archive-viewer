@@ -3,10 +3,11 @@ class Archive
     def initialize(hash)
       @link, @name, @avatar, @title, @rank, @rank_name, @custom =
         hash.values_at(:link, :name, :avatar, :title, :rank, :'rank-name', :custom)
+      @id = link.match(%r[/(?<id>\d+)-.+$])&.values_at(:id)&.first&.to_i
     end
     attr_reader :link, :name, :avatar, :title, :rank, :rank_name, :custom
 
-    def instance_variables_to_inspect = %i[ @name @title ]
+    def instance_variables_to_inspect = %i[ @id @name @title ]
 
     def to_html
       # <img src="#{avatar}" alt="#{name}" /> # FIXME bother with avatars?
