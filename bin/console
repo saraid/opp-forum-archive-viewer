@@ -39,5 +39,28 @@ def recursively_materialize(target = :everything, with_topics: true, update_if: 
   { timings: { total_seconds: Time.now - start }}
 end
 
+def recursively_upsert
+  start = Time.now
+
+  upsert_posts_and_users = lambda do |topic|
+    topic.upsert
+    topic.posts.each do |post|
+      post.user.upsert
+      post.upsert
+    end
+  end
+
+  recursor = lambda do |forum|
+    forum.upsert
+    forum.topics.each(&upsert_posts_and_users)
+    forum.upsert_topics
+    forum.subforums.each(&recursor)
+  end
+
+  archive.forums.each(&recursor)
+
+  { timings: { total_seconds: Time.now - start }}
+end
+
 require 'irb'
 IRB.start

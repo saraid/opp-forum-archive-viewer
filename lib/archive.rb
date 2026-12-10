@@ -10,6 +10,7 @@ require_relative 'archive/topic'
 require_relative 'archive/post'
 require_relative 'archive/user'
 
+require_relative 'db'
 require_relative 'logger'
 
 class Archive
@@ -18,6 +19,7 @@ class Archive
   def self.root = instance.root
 
   def initialize(filepath)
+    Log.info "Loading top-level archive into memory."
     @json = filepath.read.parse_as_json
     @root = filepath.dirname
 
@@ -28,6 +30,7 @@ class Archive
       .map { Forum.new _1, depth: 0 }
 
     assign_descriptions_to_subforums!
+    Log.info "Done loading top-level archive into memory."
   end
   attr_reader :root, :json
   attr_reader :forums

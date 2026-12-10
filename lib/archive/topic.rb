@@ -70,5 +70,16 @@ class Archive
         content: to_html
       ).call(target, &block)
     end
+
+    def upsert(db: DB)
+      Log.info "Upserting topic #{path.join('/')}##{id}"
+      db.execute(<<~SQL, [id, path.join('/'), title])
+        INSERT INTO
+          topics (id, path, title)
+          VALUES (?, ?, ?)
+        ON CONFLICT (path, id) DO UPDATE SET
+          title = excluded.title
+      SQL
+    end
   end
 end

@@ -203,5 +203,35 @@ class Archive
         content: to_html
       ).call(target, &block)
     end
+
+    def upsert(db: DB)
+      Log.info "Upserting forum #{name}"
+      params = [materialization_path.to_s, name, description, topic_count, post_count]
+      db.execute(<<~SQL, params)
+        INSERT INTO
+          forums (path, name, description, topic_count, post_count)
+          VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (path, name) DO UPDATE SET
+          description = excluded.description,
+          topic_count = excluded.topic_count,
+          post_count = excluded.post_count
+      SQL
+    end
+
+    def upsert_topics(db: DB)
+      Log.info "Upserting forum topics #{name}"
+      forum_id = db.execute(<<~SQL, [materialization_path.to_s, name]).first.first
+        SELECT id FROM forums WHERE path = ? AND name = ?
+      SQL
+
+      topics.each do
+        db.execute(<<~SQL, [forum_id, _1.id])
+          INSERT INTO
+            forum_topics (forum_id, topic_id)
+            VALUES (?, ?)
+          ON CONFLICT (forum_id, topic_id) DO NOTHING
+        SQL
+      end
+    end
   end
 end

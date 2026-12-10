@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+
+require_relative '../lib/archive'
+
+require 'pathname'
+require 'dotenv'
+Dotenv.load
+
+def archive
+  @archive ||= [
+    ENV['ARCHIVE_JSON']&.then { Pathname.new _1 },
+    Pathname.new(__dir__)
+      .join('..', '..')
+      .join('forum_backup')
+      .glob('b-*').first,
+  ]
+    .compact.first
+    .realpath
+    .then { Archive.define_from _1 }
+end
+
+def recursively_upsert
+  start = Time.now
+
+  upsert_posts_and_users = lambda do |topic|
+    topic.upsert
+    topic.posts.each do |post|
+      post.user.upsert
+      post.upsert
+    end
+  end
+
+  recursor = lambda do |forum|
+    forum.upsert
+    forum.topics.each(&upsert_posts_and_users)
+    forum.upsert_topics
+    forum.subforums.each(&recursor)
+  end
+
+  archive.forums.each(&recursor)
+
+  { timings: { total_seconds: Time.now - start }}
+end
+
+recursively_upsert

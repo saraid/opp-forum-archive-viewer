@@ -13,6 +13,7 @@ class Archive
       # <div class="archive-post-signature">#{signature}</div> --> TODO keep?
       post_classes = "b-post js-post js-comment-entry__parent h-restore--on-preview b-post--text b-post--first js-conversation-starter h-left h-clear js-slideshow__gallery-node js-poll__parent"
       local_date = Time.parse(date).strftime('%m-%d-%Y, %I:%M %p') # Kinda meaningless, given the script, but good to have a fallback.
+
       <<~HTML
       <li data-post-id="#{id}" class="#{post_classes}">
         <a name="post#{id}"></a>
@@ -40,6 +41,32 @@ class Archive
         </div>
       </li>
       HTML
+    end
+
+    # Gonna be really funny if multiple posts with the same id are different...
+    def upsert(db: DB)
+      Log.info "Upserting post #{id}"
+      params = [
+        id, date, title, content, signature, edited.to_json,
+        attachments.to_json, reactions.to_json, user.id, thanked_by.to_json
+      ]
+      db.execute(<<~SQL, params)
+        INSERT INTO
+          posts (
+            id, date, title, content, signature, edited, attachments,
+            reactions, user_id, thanked_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET
+          date        = excluded.date,
+          title       = excluded.title,
+          content     = excluded.content,
+          signature   = excluded.signature,
+          edited      = excluded.edited,
+          attachments = excluded.attachments,
+          reactions   = excluded.reactions,
+          user_id     = excluded.user_id,
+          thanked_by  = excluded.thanked_by  
+      SQL
     end
   end
 end
