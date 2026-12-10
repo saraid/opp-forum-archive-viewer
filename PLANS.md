@@ -2,7 +2,7 @@
 
 The advantage of materialization is that everything is pre-rendered and immediately ready to go. The disadvantage is the sheer quantity of storage space needed.
 
-- [ ] Materialize every thread into an html file. (There are currently 53k.)
+- [x] Materialize every thread into an html file. (There are currently 53k.)
 - [ ] Materialize every post into an html file. (There are currently 1m.)
 - [ ] Materialize every forum such that you can search it.
 
