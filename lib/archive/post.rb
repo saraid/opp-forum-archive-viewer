@@ -45,7 +45,8 @@ class Archive
 
     # Gonna be really funny if multiple posts with the same id are different...
     def upsert(db: DB)
-      Log.info "Upserting post #{id}"
+      percent = " [#{UpsertProgress.current}]" if defined?(UpsertProgress)
+      Log.info "Upserting post #{id}#{percent}"
       params = [
         id, date, title, content, signature, edited.to_json,
         attachments.to_json, reactions.to_json, user.id, thanked_by.to_json

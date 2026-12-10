@@ -81,5 +81,51 @@ class Archive
           title = excluded.title
       SQL
     end
+
+    def upsert_posts(db: DB)
+      percent = " [#{UpsertProgress.current}]" if defined?(UpsertProgress)
+      Log.info "Bulk upserting topic #{path.join('/')}##{id} posts#{percent}"
+      db.connection.transaction do
+        posts.each_slice(500) do |batch|
+          parameters = batch.map do
+            [ _1.id,
+              _1.date,
+              _1.title,
+              _1.content,
+              _1.signature,
+              _1.edited.to_json,
+              _1.attachments.to_json,
+              _1.reactions.to_json,
+              _1.user.id,
+              _1.thanked_by.to_json
+            ]
+          end
+          placeholders = Array.new(parameters.first.size, '?')
+            .join(', ')
+            .then { "(#{_1})" }
+            .then { Array.new(batch.size, _1).join(', ') }
+
+          sql = <<~SQL
+            INSERT INTO
+              posts (
+                id, date, title, content, signature, edited, attachments,
+                reactions, user_id, thanked_by
+              ) VALUES #{placeholders}
+            ON CONFLICT (id) DO UPDATE SET
+              date        = excluded.date,
+              title       = excluded.title,
+              content     = excluded.content,
+              signature   = excluded.signature,
+              edited      = excluded.edited,
+              attachments = excluded.attachments,
+              reactions   = excluded.reactions,
+              user_id     = excluded.user_id,
+              thanked_by  = excluded.thanked_by  
+          SQL
+
+          db.execute(sql, parameters.flatten)
+        end
+      end
+    end
   end
 end

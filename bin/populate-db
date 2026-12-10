@@ -1,0 +1,67 @@
+#!/usr/bin/env ruby
+
+require_relative '../lib/archive'
+
+require 'pathname'
+require 'dotenv'
+Dotenv.load
+
+def archive
+  @archive ||= [
+    ENV['ARCHIVE_JSON']&.then { Pathname.new _1 },
+    Pathname.new(__dir__)
+      .join('..', '..')
+      .join('forum_backup')
+      .glob('b-*').first,
+  ]
+    .compact.first
+    .realpath
+    .then { Archive.define_from _1 }
+end
+
+class UpsertProgress
+  def self.build(...) = @current = new(...)
+  def self.current = @current.current
+  def self.inc(...) = @current.inc(...)
+
+  def initialize(total)
+    @total = total
+    @counter = 0
+  end
+  attr_reader :total, :counter
+
+  def current = "#{counter}/#{total}: #{counter.fdiv(total).to_percent(2)}"
+  def inc(count = 1) = @counter += count
+end
+
+class Float
+  def to_percent(decimal_places) = "#{(self * 100).truncate(decimal_places)}%"
+end
+
+def recursively_upsert
+  start = Time.now
+  UpsertProgress.build(archive.forums.map(&:post_count).sum)
+
+  DB.execute('PRAGMA journal_mode = WAL')
+  DB.execute('PRAGMA synchronous = NORMAL')
+
+  upsert_posts_and_users = lambda do |topic|
+    topic.upsert
+    topic.posts.map(&:user).uniq.each(&:upsert)
+    UpsertProgress.inc(topic.posts.size)
+    topic.upsert_posts
+  end
+
+  recursor = lambda do |forum|
+    forum.upsert
+    forum.topics.each(&upsert_posts_and_users)
+    forum.upsert_topics
+    forum.subforums.each(&recursor)
+  end
+
+  archive.forums.each(&recursor)
+
+  { timings: { total_seconds: Time.now - start }}
+end
+
+puts recursively_upsert.inspect

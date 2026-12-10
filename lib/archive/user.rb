@@ -43,6 +43,8 @@ class Archive
     # Leaving the other version in because it's probably better when there's
     # an archive update.
     def upsert(db: DB)
+      @@_db ||= Set.new
+      return if @@_db.include? id # speed things up by not accessing the db
       Log.info "Upserting user #{name} #{id}"
       params = [id, link, name, avatar, title, rank, rank_name, custom.to_json]
       db.execute(<<~SQL, params)
@@ -51,6 +53,7 @@ class Archive
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (id) DO NOTHING
       SQL
+      @@_db << id
      #db.execute(<<~SQL, params)
      #  INSERT INTO
      #    users (id, link, name, avatar, title, rank, rank_name, custom)
