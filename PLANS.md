@@ -14,6 +14,9 @@ But how do you read from this database?
 
 - [x] Push all the data into a SQLite database.
   - This took ~3h and ~2gb.
+  - [ ] I think instead it might be better to partition the database by folder.
+    - Then the WASM can be a new page per-folder, rather than loading everything at once.
+    - I might try for doing two kinds of partition: partition by subforum when those subforums are big (like the stuff in White Wolf), and then partition by superforum when they're small (like Announcements), but that might be unnecessarily complex.
 - [ ] Index by thread title.
 - [ ] Index by user.
 - [ ] Full text index?
